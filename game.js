@@ -32,36 +32,80 @@ function getHireSpeech(b) {
   if (b.isBoss) return `「お前のツッコミ、見事だったぞ！この${b.name}を御社の看板にしてみろ！」`;
   const map = {
     slime: '「つるっとスベる前に拾ってください！御社で売れっ子になりたいっス！」',
+    bear:  '「ドッシリ構えた人気者になります！ぜひ御社でデビューさせてください！」',
+    rabbit:'「ぴょんぴょん跳ねるようなキレ芸を見せます！採用お願いします！」',
+    food:  '「おいしいボケを毎日お届けします！事務所に入れてください！」',
     bug:   '「細かいツッコミなら任せてください！即戦力で働きます！」',
     ghost: '「うらめし……じゃなくて、ぜひ御社に入れてくださいぃぃ！」',
     golem: '「ドッシリ構えた大物芸人を目指します！採用お願いします！」',
+    robo:  '「爆笑アルゴリズム搭載完了！御社への所属を申請します！」',
+    angel: '「会場に笑顔の奇跡を届けます！ぜひ私を採用してください！」',
     devil: '「ククク…お前のネタ、気に入ったぜ。契約してやってもいいぜ！」',
     dragon:'「我が伝説のボケを世に広めるため、力を貸してやろう！」'
   };
   return map[b.sprite] || '「さっきのツッコミに惚れました！ぜひ御社に入れてください！」';
 }
 
-// ===== 共通ドット描画＆フィギュア台座 =====
+// ===== 共通ドット描画（隙間ゼロ整数描画＋2重縁取り＋スポットライト背景） =====
 function drawHero(c, fKey, cx, cy, px, fl) {
   const g = HERO_SP[fKey] || HERO_SP.hero0;
-  const sx = Math.round(cx - g[0].length * px / 2), sy = Math.round(cy - g.length * px / 2);
+  const p = Math.max(1, Math.round(px));
+  const sx = Math.round(cx - (g[0].length * p) / 2), sy = Math.round(cy - (g.length * p) / 2);
+  if (!fl) {
+    c.fillStyle = '#090d16';
+    for (let y = 0; y < g.length; y++) for (let x = 0; x < g[y].length; x++) {
+      if (g[y][x] === '.') continue;
+      c.fillRect(sx + x * p - 1, sy + y * p - 1, p + 2, p + 2);
+    }
+  }
   for (let y = 0; y < g.length; y++) for (let x = 0; x < g[y].length; x++) {
     const ch = g[y][x]; if (ch === '.') continue;
     c.fillStyle = fl ? '#fff' : (HERO_PAL[ch] || '#fff');
-    c.fillRect(sx + x * px, sy + y * px, px, px);
+    c.fillRect(sx + x * p, sy + y * p, p, p);
   }
 }
-function drawSprite(c, key, c1, c2, cx, cy, px, flip, fl, sil) {
+function drawSprite(c, key, c1, c2, cx, cy, px, flip, fl, sil, withRim = true) {
   const g = SPRITES[key] || SPRITES.slime;
-  const pal = sil ? {'1':'#111827','2':'#111827','3':'#111827','4':'#111827','5':'#111827'}
+  const p = Math.max(1, Math.round(px));
+  const pal = sil ? {'1':'#1e293b','2':'#0f172a','3':'#1e293b','4':'#0f172a','5':'#1e293b'}
     : fl ? {'1':'#fff','2':'#fff','3':'#fff','4':'#fff','5':'#fff'}
-    : {'1':c1,'2':c2,'3':'#fff','4':'#111827','5':'#fde68a'};
-  const sx = Math.round(cx - g[0].length * px / 2), sy = Math.round(cy - g.length * px / 2);
-  for (let y = 0; y < g.length; y++) for (let x = 0; x < g[y].length; x++) {
-    const ch = g[y][x]; if (ch === '.') continue;
-    c.fillStyle = pal[ch] || c1;
-    c.fillRect(flip ? sx + (g[y].length - 1 - x) * px : sx + x * px, sy + y * px, px, px);
+    : {'1':c1,'2':c2,'3':'#ffffff','4':'#0f172a','5':'#fde047'};
+  const w = g[0].length, h = g.length;
+  const sx = Math.round(cx - (w * p) / 2), sy = Math.round(cy - (h * p) / 2);
+  const ol = Math.max(1, Math.round(p * 0.25));
+  const rim = ol + 1;
+
+  if (withRim || sil) {
+    c.fillStyle = sil ? 'rgba(148,163,184,0.45)' : 'rgba(248,250,252,0.68)';
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (g[y][x] === '.') continue;
+      const dx = sx + (flip ? (w - 1 - x) : x) * p, dy = sy + y * p;
+      c.fillRect(dx - rim, dy - rim, p + rim * 2, p + rim * 2);
+    }
   }
+  if (!fl && !sil) {
+    c.fillStyle = '#090d16';
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (g[y][x] === '.') continue;
+      const dx = sx + (flip ? (w - 1 - x) : x) * p, dy = sy + y * p;
+      c.fillRect(dx - ol, dy - ol, p + ol * 2, p + ol * 2);
+    }
+  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const ch = g[y][x]; if (ch === '.') continue;
+    const dx = sx + (flip ? (w - 1 - x) : x) * p, dy = sy + y * p;
+    c.fillStyle = pal[ch] || c1;
+    c.fillRect(dx, dy, p, p);
+  }
+}
+function drawFigureSpotlight(c, w, h, isBoss, unlocked = true) {
+  c.clearRect(0, 0, w, h);
+  if (!unlocked) return;
+  const g = c.createRadialGradient(w * 0.5, h * 0.45, 2, w * 0.5, h * 0.48, w * 0.52);
+  g.addColorStop(0, isBoss ? 'rgba(250,204,21,0.34)' : 'rgba(148,163,184,0.32)');
+  g.addColorStop(1, 'rgba(15,23,42,0)');
+  c.fillStyle = g;
+  c.fillRect(0, 0, w, h);
 }
 function drawFigureStand(c, cx, cy, rx, ry, isBoss) {
   c.save();
@@ -326,9 +370,10 @@ function openKnockModal(b) {
   document.getElementById('btnHireConfirm').textContent = `🤝 採用する（ボケネタ ${req.cost}個）`;
   const cv = document.getElementById('knockCanvas');
   if (cv) {
-    const kctx = cv.getContext('2d'); kctx.clearRect(0, 0, 96, 96);
-    drawFigureStand(kctx, 48, 76, 30, 9, b.isBoss);
-    drawSprite(kctx, b.sprite, b.c1, b.c2, 48, 48, b.isBoss ? 5.8 : 5.2, false, false, false);
+    const kctx = cv.getContext('2d');
+    drawFigureSpotlight(kctx, 96, 96, b.isBoss, true);
+    drawFigureStand(kctx, 48, 78, 30, 9, b.isBoss);
+    drawSprite(kctx, b.sprite, b.c1, b.c2, 48, 44, 5, false, false, false, true);
   }
   playTone(190, .09, 'triangle', .12); setTimeout(() => playTone(190, .09, 'triangle', .12), 140);
   document.getElementById('knockModal').classList.remove('hidden');
@@ -427,7 +472,12 @@ function renderOffice() {
   }).join('');
   ids.forEach(id => {
     const b = B_DATA.find(x => x.id === id), cv = document.getElementById(`offC_${id}`);
-    if (b && cv) { const octx = cv.getContext('2d'); drawFigureStand(octx, 26, 44, 18, 5, b.isBoss); drawSprite(octx, b.sprite, b.c1, b.c2, 26, 25, 3.6, false, false, false); }
+    if (b && cv) {
+      const octx = cv.getContext('2d');
+      drawFigureSpotlight(octx, 52, 52, b.isBoss, true);
+      drawFigureStand(octx, 26, 43, 18, 5, b.isBoss);
+      drawSprite(octx, b.sprite, b.c1, b.c2, 26, 24, 3, false, false, false, true);
+    }
   });
 }
 window.setOshiFromOffice = id => {
@@ -673,7 +723,7 @@ function makeEnemy(b, x, y, sc, asc, isB) {
     bData:b, arc, name:b.name, x, y,
     hp: met ? 15 : Math.round(bHp * sc * arc.hpM), maxHp: met ? 15 : Math.round(bHp * sc * arc.hpM),
     atk: Math.round((isB ? 14 : 7) * asc * arc.atkM), spd: met ? 95 : arc.spd,
-    px: isB ? Math.max(4.6, arc.px) : arc.px, rad: isB ? Math.max(22, arc.rad) : arc.rad,
+    px: isB ? Math.max(4, Math.round(arc.px)) : Math.round(arc.px), rad: isB ? Math.max(22, arc.rad) : arc.rad,
     isBoss: isB, atkCd: 0.6 + Math.random() * 0.6, skillCd: 1.5 + Math.random() * 1.5, bossSpCd: 3.4, bossStep: 0,
     slowT:0, defDeb:0, flash:0, vx:0, vy:0, phase: Math.random() * 6.28, dashT:0, dashAng:0, avoidDir: Math.random() < 0.5 ? 1 : -1
   };
@@ -1041,7 +1091,7 @@ function update(dt) {
     const dx = player.x - e.x, dy = player.y - e.y, d = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), spd = e.spd * (e.slowT > 0 ? 0.35 : 1);
     if (e.dashT > 0) { e.dashT -= dt; moveWithAvoidance(e, e.dashAng, spd * 3.1, dt); }
     else if (e.bData.isRanged) { if (d < 145) moveWithAvoidance(e, ang + Math.PI, spd * 0.95, dt); else if (d > 245) moveWithAvoidance(e, ang, spd * 0.9, dt); else moveWithAvoidance(e, ang + (e.avoidDir * 1.4), spd * 0.45, dt); }
-    else if (d > e.rad + 18) { let mAng = ang, mSpd = spd; if (e.bData.sprite === 'slime') mSpd *= (Math.sin(animTime * 6 + e.phase) > 0.2 ? 1.45 : 0.25); else if (e.bData.sprite === 'bug') mAng += Math.sin(animTime * 10 + e.phase) * 0.55; moveWithAvoidance(e, mAng, mSpd, dt); }
+    else if (d > e.rad + 18) { let mAng = ang, mSpd = spd; if (e.bData.sprite === 'slime') mSpd *= (Math.sin(animTime * 6 + e.phase) > 0.2 ? 1.45 : 0.25); else if (e.bData.sprite === 'bug' || e.bData.sprite === 'rabbit') mAng += Math.sin(animTime * 10 + e.phase) * 0.55; moveWithAvoidance(e, mAng, mSpd, dt); }
     else resolveObs(e, e.rad);
 
     if (e.skillCd <= 0 && (e.bData.isRanged ? d < 340 : d < 165)) { e.skillCd = e.isBoss ? 2.9 : (3.2 + Math.random() * 1.4); triggerEnemySkill(e, ang, d); }
@@ -1078,11 +1128,11 @@ function draw() {
     ctx.fillStyle = '#1e1928'; ctx.fillRect(0, 0, 600, 140);
     ctx.fillStyle = '#7c2d12'; ctx.fillRect(180, 30, 240, 82); ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3; ctx.strokeRect(180, 30, 240, 82);
     ctx.fillStyle = '#fde047'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🎭 爆 笑 楽 屋 🎭', 300, 78);
-    const bob = Math.sin(animTime * 5) * 3, hF = Math.floor(animTime * 4) % 2 === 0 ? 'hero0' : 'hero1';
-    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(255, 275, 22, 8, 0, 0, 6.28); ctx.fill();
-    drawHero(ctx, hF, 255, 248 + bob, 3.4, false); drawWeaponHand(ctx, getSlotEq(0), 255, 248 + bob, -0.25);
+    const bob = Math.round(Math.sin(animTime * 5) * 3), hF = Math.floor(animTime * 4) % 2 === 0 ? 'hero0' : 'hero1';
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(255, 278, 24, 8, 0, 0, 6.28); ctx.fill();
+    drawHero(ctx, hF, 255, 248 + bob, 4, false); drawWeaponHand(ctx, getSlotEq(0), 255, 248 + bob, -0.25);
     const oshi = B_DATA.find(b => b.id === state.oshiId);
-    if (oshi) { const ob = Math.sin(animTime * 6 + 1) * 3; ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(348, 275, 22, 8, 0, 0, 6.28); ctx.fill(); drawSprite(ctx, oshi.sprite, oshi.c1, oshi.c2, 348, 250 + ob, 4.2, true, false, false); }
+    if (oshi) { const ob = Math.round(Math.sin(animTime * 6 + 1) * 3); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(348, 278, 24, 8, 0, 0, 6.28); ctx.fill(); drawSprite(ctx, oshi.sprite, oshi.c1, oshi.c2, 348, 250 + ob, 4, true, false, false, true); }
     if (period === 'evening') { ctx.fillStyle = 'rgba(251,146,60,0.16)'; ctx.fillRect(0, 0, 600, 360); }
     else if (period === 'night') { ctx.fillStyle = 'rgba(15,23,42,0.35)'; ctx.fillRect(0, 0, 600, 360); }
     return;
@@ -1125,24 +1175,24 @@ function draw() {
   });
 
   if (partner) {
-    const pb = Math.sin(animTime * 9 + 1) * 2.5;
+    const pb = Math.round(Math.sin(animTime * 9 + 1) * 2);
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(partner.x, partner.y + 13, 12, 4, 0, 0, 6.28); ctx.fill();
-    drawSprite(ctx, partner.bData.sprite, partner.bData.c1, partner.bData.c2, partner.x, partner.y + pb, 2.3, false, false, false);
+    drawSprite(ctx, partner.bData.sprite, partner.bData.c1, partner.bData.c2, partner.x, partner.y + pb, 2, false, false, false, true);
     ctx.fillStyle = '#f472b6'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⭐推し', partner.x, partner.y - 16);
   }
-  const walkSpd = walking ? 14 : 9, bob = Math.sin(animTime * walkSpd) * 2.5, hF = Math.floor(animTime * (walking ? 10 : 5)) % 2 === 0 ? 'hero0' : 'hero1';
+  const walkSpd = walking ? 14 : 9, bob = Math.round(Math.sin(animTime * walkSpd) * 2), hF = Math.floor(animTime * (walking ? 10 : 5)) % 2 === 0 ? 'hero0' : 'hero1';
   if (player) {
-    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(player.x, player.y + 20, 16, 6, 0, 0, 6.28); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(player.x, player.y + 21, 16, 6, 0, 0, 6.28); ctx.fill();
     if (feverT > 0) { ctx.beginPath(); ctx.arc(player.x, player.y, 26 + Math.sin(animTime * 16) * 4, 0, 6.28); ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4; ctx.stroke(); }
-    drawHero(ctx, hF, player.x, player.y + bob, 2.8, player.flash > 0);
+    drawHero(ctx, hF, player.x, player.y + bob, 3, player.flash > 0);
     drawWeaponHand(ctx, player.lastEq || getSlotEq(0), player.x, player.y + bob, player.swingT > 0 ? Math.sin(player.swingT * 24) * 1.2 : -0.25);
     if (player.guardT > 0 || player.invT > 0) { ctx.beginPath(); ctx.arc(player.x, player.y, 30, 0, 6.28); ctx.strokeStyle = player.invT > 0 ? '#c084fc' : '#60a5fa'; ctx.lineWidth = 4; ctx.stroke(); }
     drawHp(player.x, player.y - 30, 44, player.hp / player.maxHp, '#4ade80');
   }
   enemies.forEach((e, i) => {
-    const eb = Math.sin(animTime * 7 + i) * 2;
+    const eb = Math.round(Math.sin(animTime * 7 + i) * 2);
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(e.x, e.y + e.rad + 2, e.rad, 5, 0, 0, 6.28); ctx.fill();
-    drawSprite(ctx, e.bData.sprite, e.bData.c1, e.bData.c2, e.x, e.y + eb, e.px, true, e.flash > 0, false);
+    drawSprite(ctx, e.bData.sprite, e.bData.c1, e.bData.c2, e.x, e.y + eb, e.px, true, e.flash > 0, false, true);
     if (e.slowT > 0) { ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.strokeRect(e.x - e.rad, e.y - e.rad, e.rad * 2, e.rad * 2); }
     drawHp(e.x, e.y - e.rad - 10, e.rad * 2 + 8, e.hp / e.maxHp, '#f87171');
     ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
@@ -1234,7 +1284,12 @@ window.rollBathBomb = function(verNum) {
       <div class="res-card"><canvas id="gachaFigC" width="76" height="76" class="pixel-canvas" style="margin:2px auto;display:block;"></canvas><div><b style="font-size:17px;">No.${String(hit.id).padStart(3,'0')} ${hit.name}</b></div><div style="font-size:12px;color:#cbd5e1;margin-top:3px;">${hit.desc}</div><div style="font-size:12px;color:#7dd3fc;margin-top:4px;">${hireGuide}</div>${isDup ? `<div style="font-size:13px;color:#fbbf24;margin-top:4px;">被り変換 → 🏷 フリマチケットVER.${verNum} +1枚${dupFanMsg}</div>` : `<div style="font-size:13px;color:#4ade80;margin-top:4px;">✨ NEW! フィギュア図鑑に登録！</div>`}</div>`;
     re.classList.remove('hidden'); bc.classList.remove('hidden');
     const fc = document.getElementById('gachaFigC');
-    if (fc) { const fctx = fc.getContext('2d'); drawFigureStand(fctx, 38, 62, 26, 7, hit.isBoss); drawSprite(fctx, hit.sprite, hit.c1, hit.c2, 38, 36, 4.8, false, false, false); }
+    if (fc) {
+      const fctx = fc.getContext('2d');
+      drawFigureSpotlight(fctx, 76, 76, hit.isBoss, true);
+      drawFigureStand(fctx, 38, 63, 26, 7, hit.isBoss);
+      drawSprite(fctx, hit.sprite, hit.c1, hit.c2, 38, 35, 4, false, false, false, true);
+    }
   }, hit.isBoss ? 1400 : 850);
 };
 
@@ -1267,7 +1322,12 @@ function renderFleaModal() {
   }).join('');
   pool.forEach(b => {
     const cv = document.getElementById(`fleaC_${b.id}`);
-    if (cv) { const fctx = cv.getContext('2d'); drawFigureStand(fctx, 22, 37, 15, 4, b.isBoss); drawSprite(fctx, b.sprite, b.c1, b.c2, 22, 21, 3.1, false, false, false); }
+    if (cv) {
+      const fctx = cv.getContext('2d');
+      drawFigureSpotlight(fctx, 44, 44, b.isBoss, true);
+      drawFigureStand(fctx, 22, 37, 15, 4, b.isBoss);
+      drawSprite(fctx, b.sprite, b.c1, b.c2, 22, 20, 3, false, false, false, true);
+    }
   });
 }
 window.buyFleaFigure = function(monId) {
@@ -1327,8 +1387,9 @@ function renderDex() {
   list.forEach(b => {
     const c = document.getElementById(`dexC_${b.id}`); if (!c) return;
     const dctx = c.getContext('2d'), hasFig = !!state.figures[b.id];
-    if (hasFig) drawFigureStand(dctx, 26, 44, 18, 5, b.isBoss);
-    drawSprite(dctx, b.sprite, b.c1, b.c2, 26, 25, 3.6, false, false, !hasFig);
+    drawFigureSpotlight(dctx, 52, 52, b.isBoss, hasFig);
+    if (hasFig) drawFigureStand(dctx, 26, 43, 18, 5, b.isBoss);
+    drawSprite(dctx, b.sprite, b.c1, b.c2, 26, 24, 3, false, false, !hasFig, true);
   });
 }
 window.openDex = id => {
@@ -1384,13 +1445,13 @@ function setDexMode(mode) {
 function playDexSkillPreview() {
   const b = dexCurMon; if (!b || !state.figures[b.id]) return;
   playTone(b.sfxFreq, 0.14, b.sfxWave, 0.08, b.sfxFreq * 0.58);
-  const st = b.skillType, ox = 65, oy = 74;
-  if (st === 0) dexPrevBullets.push({ x:ox + 16, y:oy, vx:190, vy:0, col:b.c1, shape:b.atkShape, sz:6, life:1.1 });
-  else if (st === 1) [-0.28, 0, 0.28].forEach(da => dexPrevBullets.push({ x:ox + 16, y:oy, vx:Math.cos(da) * 165, vy:Math.sin(da) * 165, col:b.c1, shape:b.atkShape, sz:5, life:1.1 }));
-  else if (st === 2) dexPrevBullets.push({ x:ox + 16, y:oy, vx:140, vy:-55, g:120, col:b.c1, shape:b.atkShape, sz:8, life:1.2 });
-  else if (st === 3) dexPrevFx.push({ type:'beam', x:ox + 16, y:oy, ex:245, ey:oy, col:b.c1, life:0.45, maxL:0.45 });
-  else if (st === 4) { dexPrevDash = 0.4; dexPrevFx.push({ type:'ring', x:ox, y:oy, r:26, col:b.c1, life:0.35, maxL:0.35 }); }
-  else if (st === 5) dexPrevFx.push({ type:'sonic', x:ox, y:oy, r:56, col:b.c1, life:0.45, maxL:0.45 });
+  const st = b.skillType, ox = 72, oy = 68;
+  if (st === 0) dexPrevBullets.push({ x:ox + 18, y:oy, vx:190, vy:0, col:b.c1, shape:b.atkShape, sz:6, life:1.1 });
+  else if (st === 1) [-0.28, 0, 0.28].forEach(da => dexPrevBullets.push({ x:ox + 18, y:oy, vx:Math.cos(da) * 165, vy:Math.sin(da) * 165, col:b.c1, shape:b.atkShape, sz:5, life:1.1 }));
+  else if (st === 2) dexPrevBullets.push({ x:ox + 18, y:oy, vx:140, vy:-55, g:120, col:b.c1, shape:b.atkShape, sz:8, life:1.2 });
+  else if (st === 3) dexPrevFx.push({ type:'beam', x:ox + 18, y:oy, ex:245, ey:oy, col:b.c1, life:0.45, maxL:0.45 });
+  else if (st === 4) { dexPrevDash = 0.4; dexPrevFx.push({ type:'ring', x:ox, y:oy, r:28, col:b.c1, life:0.35, maxL:0.35 }); }
+  else if (st === 5) dexPrevFx.push({ type:'sonic', x:ox, y:oy, r:58, col:b.c1, life:0.45, maxL:0.45 });
   else if (st === 6) dexPrevFx.push({ type:'trap', x:ox + 75, y:oy, r:16, col:b.c1, life:1.4, maxL:1.4 });
   else if (st === 7) for (let k = 0; k < 6; k++) { const a = k * 1.047; dexPrevBullets.push({ x:ox, y:oy, vx:Math.cos(a) * 120, vy:Math.sin(a) * 120, col:b.c1, shape:b.atkShape, sz:5, life:1.0 }); }
 }
@@ -1401,12 +1462,27 @@ function updateDexPreview(dt) {
   dexPrevDash = Math.max(0, dexPrevDash - dt);
   dexPrevBullets.forEach(bl => { bl.x += bl.vx * dt; bl.y += bl.vy * dt; if (bl.g) bl.vy += bl.g * dt; bl.life -= dt; }); dexPrevBullets = dexPrevBullets.filter(bl => bl.life > 0);
   dexPrevFx.forEach(f => f.life -= dt); dexPrevFx = dexPrevFx.filter(f => f.life > 0);
-  pctx.fillStyle = '#141a24'; pctx.fillRect(0, 0, 260, 140); pctx.fillStyle = 'rgba(255,255,255,0.05)';
+
+  // 明るいスタジオ背景＋キャラ背面のスポットライト（黒・白どちらの色も鮮明に見える）
+  const bg = pctx.createLinearGradient(0, 0, 0, 140);
+  bg.addColorStop(0, '#334155');
+  bg.addColorStop(1, '#1e293b');
+  pctx.fillStyle = bg; pctx.fillRect(0, 0, 260, 140);
+  pctx.fillStyle = 'rgba(255,255,255,0.06)';
   for (let x = 0; x < 260; x += 26) for (let y = 0; y < 140; y += 26) if ((x / 26 + y / 26) % 2 === 0) pctx.fillRect(x, y, 26, 26);
-  pctx.strokeStyle = 'rgba(248,113,113,0.5)'; pctx.lineWidth = 2; pctx.beginPath(); pctx.arc(215, 74, 14, 0, 6.28); pctx.stroke();
-  const ox = 65 + (dexPrevDash > 0 ? Math.sin(dexPrevDash * 7.8) * 90 : 0), oy = 74 + Math.sin(animTime * 7) * 3;
-  if (unlocked) drawFigureStand(pctx, ox, 102, 26, 7, b.isBoss);
-  drawSprite(pctx, b.sprite, b.c1, b.c2, ox, oy, b.isBoss ? 5.2 : 4.2, false, false, !unlocked);
+
+  const ox = Math.round(72 + (dexPrevDash > 0 ? Math.sin(dexPrevDash * 7.8) * 90 : 0));
+  const oy = Math.round(66 + Math.sin(animTime * 7) * 3);
+  if (unlocked) {
+    const sp = pctx.createRadialGradient(ox, 68, 6, ox, 72, 62);
+    sp.addColorStop(0, b.isBoss ? 'rgba(250,204,21,0.42)' : 'rgba(226,232,240,0.34)');
+    sp.addColorStop(1, 'rgba(30,41,59,0)');
+    pctx.fillStyle = sp; pctx.fillRect(0, 0, 260, 140);
+  }
+  pctx.strokeStyle = 'rgba(248,113,113,0.65)'; pctx.lineWidth = 2; pctx.beginPath(); pctx.arc(215, 72, 14, 0, 6.28); pctx.stroke();
+
+  if (unlocked) drawFigureStand(pctx, ox, 106, 30, 8, b.isBoss);
+  drawSprite(pctx, b.sprite, b.c1, b.c2, ox, oy, b.isBoss ? 6 : 5, false, false, !unlocked, true);
   dexPrevBullets.forEach(bl => drawBulletShape(pctx, bl));
   dexPrevFx.forEach(f => {
     const r = f.life / f.maxL; pctx.save(); pctx.globalAlpha = Math.max(0, r);
@@ -1445,7 +1521,13 @@ function openProfileModal() {
   } else {
     document.getElementById('profOshiName').textContent = `No.${String(oshi.id).padStart(3,'0')} ${oshi.name}`;
     document.getElementById('profOshiDesc').textContent = oshi.desc;
-    const drawDot = () => { img.classList.add('hidden'); cv.classList.remove('hidden'); const pctx = cv.getContext('2d'); pctx.clearRect(0, 0, 84, 84); drawFigureStand(pctx, 42, 68, 26, 7, oshi.isBoss); drawSprite(pctx, oshi.sprite, oshi.c1, oshi.c2, 42, 40, 5.6, false, false, false); };
+    const drawDot = () => {
+      img.classList.add('hidden'); cv.classList.remove('hidden');
+      const pctx = cv.getContext('2d');
+      drawFigureSpotlight(pctx, 84, 84, oshi.isBoss, true);
+      drawFigureStand(pctx, 42, 70, 26, 7, oshi.isBoss);
+      drawSprite(pctx, oshi.sprite, oshi.c1, oshi.c2, 42, 38, 5, false, false, false, true);
+    };
     if (state.cards[oshi.id] && oshi.hasRichArt) { img.onload = () => { img.classList.remove('hidden'); cv.classList.add('hidden'); }; img.onerror = drawDot; img.src = oshi.richImg; }
     else drawDot();
   }
