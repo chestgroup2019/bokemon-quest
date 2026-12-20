@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ボケモンクエスト for ブラウザ v14</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="title">🎭 ボケモンクエスト <span class="badge">v14</span></div>
+    <div class="top-controls">
+      <button id="btnPause" class="mini-btn" title="戦闘を一時停止（Pキー）">⏸ 停止</button>
+      <button id="btnRetire" class="mini-btn danger" title="戦闘を中断して拠点へ戻る">🏳 リタイア</button>
+      <button id="btnProfile" class="mini-btn prof-btn" title="芸人プロフィール＆推しボケモン">👤 プロフ</button>
+      <button id="btnSaveMenu" class="mini-btn" title="セーブデータの書き出し・復元">💾 セーブ</button>
+      <button id="btnStoryList" class="mini-btn story-btn">📜 物語</button>
+      <button id="btnAuto" class="mini-btn" title="クリックで自動移動の立ち回りを切替">自動移動: OFF</button>
+      <button id="btnMute" class="mini-btn">🔊</button>
+      <button id="btnDebug" class="mini-btn debug-btn" title="テスト用：ネタ+30 / バスボム券+15 / フリマ券VER.1〜5 各+5">🛠 テスト補充</button>
+    </div>
+  </header>
+
+  <section class="battle-wrap">
+    <canvas id="gameCanvas" width="600" height="360"></canvas>
+    <div id="stageBanner" class="stage-banner">🏠 ボケモン楽屋（拠点）</div>
+    <button id="timeBadge" class="time-badge" title="クリックで時間帯テスト切替">☀️ 朝・昼</button>
+    <div id="waveBanner" class="wave-banner">🏠 拠点待機中</div>
+    <div id="pauseOverlay" class="battle-overlay hidden">
+      <div>⏸ 一時停止中</div>
+      <div class="clear-actions">
+        <button id="btnResume" class="act-btn next">▶ 戦闘を再開</button>
+        <button id="btnPauseRetire" class="act-btn" style="background:#dc2626;color:#fff;">🏳 リタイアする</button>
+      </div>
+    </div>
+    <div id="battleOverlay" class="battle-overlay hidden"></div>
+  </section>
+
+  <section class="hud">
+    <div class="stats-row">
+      <div>Lv.<b id="stLv">1</b> <span class="exp-text">(EXP <span id="stExp">0</span>/<span id="stExpMax">80</span>)</span></div>
+      <div>HP <b id="stHp">115</b>/<span id="stMaxHp">115</span></div>
+      <div>攻 <b id="stAtk">23</b> / 防 <b id="stDef">8</b> / 速 <b id="stSpd">10</b></div>
+    </div>
+    <div class="equip-row">
+      <span>ネタ:<b id="stNeta">6</b> ／ 🎫<b id="stTicket">0</b> ／ 🛁<b id="stBathTicket">0</b></span>
+      <span>4スロット装備（重複不可）</span>
+    </div>
+    <div class="controls-area">
+      <div class="dpad">
+        <div></div><button class="dpad-btn" data-dir="up">▲</button><div></div>
+        <button class="dpad-btn" data-dir="left">◀</button><div class="dpad-center">PAD</div><button class="dpad-btn" data-dir="right">▶</button>
+        <div></div><button class="dpad-btn" data-dir="down">▼</button><div></div>
+      </div>
+      <div class="skills-grid">
+        <button class="skill-btn" data-skill="0" id="sk0"><span class="sk-name" id="skName0">武器1</span><span class="sk-sub" id="skSub0">-</span><div class="cd-mask" id="cd0"></div></button>
+        <button class="skill-btn" data-skill="1" id="sk1"><span class="sk-name" id="skName1">武器2</span><span class="sk-sub" id="skSub1">-</span><div class="cd-mask" id="cd1"></div></button>
+        <button class="skill-btn" data-skill="2" id="sk2"><span class="sk-name" id="skName2">武器3</span><span class="sk-sub" id="skSub2">-</span><div class="cd-mask" id="cd2"></div></button>
+        <button class="skill-btn" data-skill="3" id="sk3"><span class="sk-name" id="skName3">武器4</span><span class="sk-sub" id="skSub3">-</span><div class="cd-mask" id="cd3"></div></button>
+        <button class="skill-btn fever-btn" id="btnFever"><span class="sk-name" id="feverName">🔥 爆笑フィーバー</span><span class="sk-sub" id="feverSub">ゲージ 0%</span><div class="cd-mask" id="cdFever"></div></button>
+      </div>
+    </div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="quest">🗺 出撃</button>
+    <button class="tab-btn" data-tab="pot">🍲 鍋</button>
+    <button class="tab-btn" data-tab="bath">🛁 湯</button>
+    <button class="tab-btn" data-tab="office">🏢 事務所(<span id="officeCount">0</span>)</button>
+    <button class="tab-btn" data-tab="bag">⚔️ 装備(<span id="bagCount">4</span>)</button>
+    <button class="tab-btn" data-tab="dex">📖 図鑑(<span id="dexCount">0</span>)</button>
+  </nav>
+
+  <main class="panel-area">
+    <!-- クエスト -->
+    <div id="tab-quest" class="tab-panel active">
+      <div class="diff-tabs">
+        <button class="diff-btn active" data-diff="0">🏫 学校Lv</button>
+        <button class="diff-btn" data-diff="1">🎓 養成所Lv</button>
+        <button class="diff-btn" data-diff="2">🎤 舞台Lv</button>
+      </div>
+      <div id="questList" class="quest-list"></div>
+    </div>
+
+    <!-- ボケ鍋 -->
+    <div id="tab-pot" class="tab-panel">
+      <div class="pot-info">所持ボケネタ: <b id="potNeta">0</b>個 ／ 演芸チケット: <b id="potTicket">0</b>枚</div>
+      <div class="pot-grid">
+        <div class="pot-card pot-bronze"><div class="pot-title">🥉 銅鍋（ネタ3個）</div><div class="pot-desc">C 65% / UC 28% / R 7%</div><button class="pot-go" data-pot="bronze">煮込む！</button></div>
+        <div class="pot-card pot-silver pot-locked" id="cardSilverPot"><div class="pot-title">🥈 銀鍋（ネタ5個）</div><div class="pot-desc">UC 45% / R 40% / E 13% / L 2%</div><button class="pot-go" data-pot="silver" id="btnSilverPot" disabled>🔒 学校 0/10</button></div>
+        <div class="pot-card pot-gold pot-locked" id="cardGoldPot"><div class="pot-title">🥇 金鍋（ネタ10個）</div><div class="pot-desc">R 50% / E 39.5% / L 10% / G 0.5%</div><button class="pot-go" data-pot="gold" id="btnGoldPot" disabled>🔒 養成所 0/10</button></div>
+        <div class="pot-card pot-rainbow"><div class="pot-title">🌈 虹鍋（チケット専用）</div><div class="pot-desc">単発(1000): G 0.75% / 10連(10000): G 1.0%</div><div class="rainbow-btns"><button class="pot-go" data-pot="rainbow1" id="btnRainbow1" disabled>🔒 単発(1000🎫)</button><button class="pot-go" data-pot="rainbow10" id="btnRainbow10" disabled>🔒 10連(10000🎫)</button></div></div>
+      </div>
+      <div class="pot-note">※被り武器は自動で演芸チケット変換（C:1 / UC:5 / R:20 / E:80 / L:250 / G:1000枚）</div>
+    </div>
+
+    <!-- 爆笑の湯（フィギュアガチャ＆フリマ交換） -->
+    <div id="tab-bath" class="tab-panel">
+      <div class="pot-info">🛁 バスボム券: <b id="bathTicketCount">0</b>枚（5枚で1回 ／ フィギュア図鑑解放）</div>
+      <div id="bathList" class="bath-list"></div>
+      <div class="pot-note">※被りは同じVERの「🏷 フリマチケット」+1枚（一般3枚・ボス10枚で同じVERの未解放と交換可／事務所所属済ならファン+3,000人）</div>
+    </div>
+
+    <!-- お笑い事務所（営業派遣＆ブレイク育成） -->
+    <div id="tab-office" class="tab-panel">
+      <div class="office-summary">
+        <div>所属:<b id="offMemberCnt">0</b>体 ／ トレカ:<b id="offCardCnt">0</b>枚（全能力+<b id="offBonusPct">0</b>%）</div>
+        <button id="btnOpenKnock" class="knock-alert-btn hidden">🚪 志願者あり(<span id="knockWaitCnt">0</span>)</button>
+      </div>
+      <div id="officeList" class="office-list"></div>
+    </div>
+
+    <!-- 4枠装備 -->
+    <div id="tab-bag" class="tab-panel">
+      <div class="slot-bar" id="slotBar"></div>
+      <div id="comboBar" class="combo-bar"></div>
+      <div class="auto-equip-bar">
+        <span class="auto-eq-label">🤖 おまかせ編成：</span>
+        <button class="auto-eq-btn" onclick="autoEquip('atk')">⚔️ 火力最強</button>
+        <button class="auto-eq-btn combo" onclick="autoEquip('combo')">🤝 コンボ優先</button>
+        <button class="auto-eq-btn bal" onclick="autoEquip('balance')">🛡 バランス</button>
+        <button class="auto-eq-btn spd" onclick="autoEquip('speed')">⚡ 回転重視</button>
+      </div>
+      <div class="bag-controls">
+        <select id="bagFilter" class="dex-select" aria-label="種類絞り込み">
+          <option value="all">全種類</option>
+          <option value="combo">🤝 コンボ対象のみ</option>
+          <option value="melee">🗡 近接</option>
+          <option value="range">📢 遠距離</option>
+          <option value="guard">🛡 ガード</option>
+          <option value="heal">🍱 回復</option>
+        </select>
+        <select id="bagSort" class="dex-select" aria-label="並び替え">
+          <option value="combo">🤝 コンボ相方順</option>
+          <option value="rarity">レアリティ順</option>
+          <option value="atk">攻撃力順</option>
+          <option value="acquired">獲得順(新着)</option>
+          <option value="cat">種類別</option>
+        </select>
+        <button id="btnBulkConvert" class="mini-btn convert-btn" title="未装備のコモン・アンコモンをチケット変換">🎫 C・UC一括変換</button>
+      </div>
+      <div class="bag-header">
+        <span>枠を選んで武器をタップ（同種武器の重複不可）</span>
+        <button id="btnReset" class="mini-btn danger">初期化</button>
+      </div>
+      <div id="bagList" class="bag-list"></div>
+    </div>
+
+    <!-- フィギュア＆トレカ図鑑 -->
+    <div id="tab-dex" class="tab-panel">
+      <div class="dex-header">
+        <div>フィギュア:<b id="dexProgress">0/100</b> ／ 🃏トレカ:<b id="dexRichProgress">0/100</b></div>
+        <select id="dexFilter" class="dex-select">
+          <option value="all">全ステージ (100体)</option>
+          <option value="1">1. ツッコミ草原</option><option value="2">2. ボケボケ商店街</option><option value="3">3. スベリ雪山</option>
+          <option value="4">4. 放課後のボケ校舎</option><option value="5">5. ネタ切れ砂漠</option><option value="6">6. ドッキリお化け屋敷</option>
+          <option value="7">7. バズり電脳シティ</option><option value="8">8. 炎上マグマ火山</option><option value="9">9. 天空城</option><option value="10">10. 大魔王の楽屋</option>
+        </select>
+      </div>
+      <div class="dex-demo-bar">
+        <button id="btnDemoUnlockDex" class="dex-demo-btn">🔓 図鑑全解放（デモ）</button>
+      </div>
+      <div id="dexGrid" class="dex-grid"></div>
+    </div>
+  </main>
+</div>
+
+<!-- ボケ鍋＆爆笑の湯 共通ガチャ演出モーダル -->
+<div id="gachaModal" class="modal hidden">
+  <div id="gachaStage" class="gacha-stage">
+    <div id="gachaSteam" class="gacha-steam">💨</div>
+    <div id="gachaPotEmoji" class="gacha-pot">🍲</div>
+    <div id="gachaCutin" class="gacha-cutin hidden">なんでやねん！！！</div>
+    <div id="gachaResult" class="gacha-result hidden"></div>
+    <button id="btnCloseGacha" class="close-gacha hidden">OK!</button>
+  </div>
+</div>
+
+<!-- 🏷 フリマチケット交換モーダル -->
+<div id="fleaModal" class="modal hidden" style="z-index:170;">
+  <div class="flea-box">
+    <div id="fleaTitle" class="flea-title">🏷 フリマ交換所 VER.1</div>
+    <div id="fleaInfo" class="flea-info">所持フリマチケット：0枚（一般：3枚 ／ ボス：10枚）</div>
+    <div class="flea-note">※同じVERのフリマチケットでのみ交換できます</div>
+    <div id="fleaList" class="flea-list"></div>
+    <button id="btnCloseFlea" class="close-gacha" style="margin-top:8px;">とじる</button>
+  </div>
+</div>
+
+<!-- 🚪 事務所入所イベント（ノック面接）モーダル -->
+<div id="knockModal" class="modal hidden" style="z-index:175;">
+  <div class="knock-box">
+    <div class="knock-badge">🚪 コンコン！ 事務所に訪問者が…！</div>
+    <div id="knockTitle" class="knock-title">スベライム が事務所にやってきた！</div>
+    <canvas id="knockCanvas" width="96" height="96" class="pixel-canvas" style="margin:6px auto;display:block;"></canvas>
+    <div id="knockSpeech" class="knock-speech">「ぜひ御社に入れてください！」</div>
+    <div id="knockCond" class="knock-cond">条件達成</div>
+    <div class="clear-actions" style="margin-top:12px;">
+      <button id="btnHireConfirm" class="act-btn next">🤝 採用する</button>
+      <button id="btnHireLater" class="act-btn" style="background:#475569;color:#fff;">あとで考える</button>
+    </div>
+  </div>
+</div>
+
+<!-- 図鑑詳細モーダル（フィギュア＆美麗トレカ） -->
+<div id="dexModal" class="modal hidden">
+  <div class="dex-detail-box">
+    <div class="dex-det-top">
+      <span id="dexDetNo" class="dex-det-no">No.001</span>
+      <div class="dex-mode-tabs">
+        <button id="btnDexDot" class="dex-mode-btn active">🧸 フィギュア(技)</button>
+        <button id="btnDexRich" class="dex-mode-btn">🃏 トレカ</button>
+      </div>
+    </div>
+
+    <div id="dexDotView" class="dex-visual-area">
+      <canvas id="dexPreviewCanvas" width="260" height="140" class="pixel-canvas dex-preview-canvas"></canvas>
+      <button id="btnPlayDexSkill" class="dex-play-skill-btn">▶ 固有技を再生</button>
+    </div>
+
+    <div id="dexRichView" class="dex-visual-area hidden">
+      <div id="dexCardFrame" class="tcg-card hidden">
+        <div class="tcg-top"><span id="tcgNo">No.001</span><span id="tcgRarity">✨ BREAK STAR</span></div>
+        <img id="dexDetImg" class="dex-det-img hidden" alt="トレカイラスト">
+        <div id="tcgArtFallback" class="tcg-art-fallback hidden"></div>
+        <div class="tcg-bottom"><b id="tcgName">スベライム</b><span id="tcgFans">ファン 100,000人</span></div>
+      </div>
+      <div id="dexRichPlaceholder" class="dex-rich-placeholder"></div>
+    </div>
+
+    <div id="dexDetName" class="dex-det-name">スベライム</div>
+    <div id="dexDetStage" class="dex-det-stage">出現：ステージ1</div>
+    <div id="dexDetSpecs" class="dex-det-specs"></div>
+    <div id="dexDetDesc" class="dex-det-desc">解説</div>
+    <div id="dexDetTip" class="dex-det-tip">対策メモ</div>
+    <div id="dexDetKills" class="dex-det-kills">討伐数：0回</div>
+    <div style="display:flex;gap:8px;margin-top:4px;">
+      <button id="btnSetOshi" class="act-btn" style="background:#ec4899;color:#fff;">⭐ 推しに設定</button>
+      <button id="btnCloseDex" class="close-gacha" style="margin-top:0;">とじる</button>
+    </div>
+  </div>
+</div>
+
+<!-- ストーリー回想一覧 -->
+<div id="storyListModal" class="modal hidden">
+  <div class="story-list-box">
+    <div style="font-size:20px;font-weight:bold;color:#c7d2fe;">📜 ストーリー回想</div>
+    <div id="storyListContent" style="display:flex;flex-direction:column;gap:8px;"></div>
+    <button id="btnCloseStoryList" class="close-gacha">とじる</button>
+  </div>
+</div>
+
+<!-- 縦スクロール ストーリー再生 -->
+<div id="storyModal" class="story-modal hidden">
+  <button id="btnSkipStory" class="story-skip-btn">スキップ ⏭</button>
+  <div id="storyViewport" class="story-viewport"><div id="storyTrack" class="story-track"></div></div>
+  <div id="storyHint" class="story-hint">画面を長押しで早送り ⏩</div>
+</div>
+
+<!-- レベルアップ能力選択モーダル -->
+<div id="levelUpModal" class="modal hidden" style="z-index:180;">
+  <div class="lvup-box">
+    <div class="lvup-badge">🎉 LEVEL UP!</div>
+    <div id="lvupTitle" class="lvup-title">Lv.2 になった！</div>
+    <div id="lvupSlotMsg" class="lvup-slot hidden"></div>
+    <div class="lvup-auto">全能力アップ！（HP+18 / 攻+2 / 防+2 / 速+1）</div>
+    <div id="lvupRemain" class="lvup-remain">追加強化を1つ選んでください（残り 1pt）</div>
+    <div class="lvup-grid">
+      <button class="lvup-btn hp" onclick="pickLevelBonus('hp')"><b>❤️ 最大HP</b><span>さらに +32 &amp; HP回復</span></button>
+      <button class="lvup-btn atk" onclick="pickLevelBonus('atk')"><b>⚔️ 攻撃力</b><span>さらに +5（火力特化）</span></button>
+      <button class="lvup-btn def" onclick="pickLevelBonus('def')"><b>🛡 防御力</b><span>さらに +4（被ダメ軽減）</span></button>
+      <button class="lvup-btn spd" onclick="pickLevelBonus('spd')"><b>⚡ すばやさ</b><span>さらに +3（移動&amp;CT短縮）</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- 芸人プロフィール＆推しボケモン モーダル -->
+<div id="profileModal" class="modal hidden" style="z-index:185;">
+  <div class="prof-box">
+    <div class="prof-header">
+      <div>
+        <div id="profTitleTag" class="prof-title-tag">新人芸人</div>
+        <div class="prof-name-row">
+          <span id="profName" class="prof-name">新人芸人</span>
+          <button id="btnEditName" class="mini-btn" style="font-size:11px;padding:3px 7px;">✏️変更</button>
+        </div>
+      </div>
+      <div class="prof-lv-badge">Lv.<b id="profLv">1</b></div>
+    </div>
+
+    <div class="prof-oshi-card">
+      <div class="prof-oshi-label">⭐ 推しボケモン（バトル同行中）</div>
+      <img id="profOshiImg" class="prof-oshi-img hidden" alt="推しボケモン">
+      <canvas id="profOshiCanvas" width="84" height="84" class="pixel-canvas hidden"></canvas>
+      <div id="profOshiName" class="prof-oshi-name">未設定</div>
+      <div id="profOshiDesc" class="prof-oshi-desc">事務所に入所したメンバーから「⭐ 推し」を設定できます！</div>
+    </div>
+
+    <div class="prof-stats-grid">
+      <div class="prof-stat"><span>累計討伐数</span><b id="profKills">0体</b></div>
+      <div class="prof-stat"><span>クリア済み</span><b id="profCleared">0/30</b></div>
+      <div class="prof-stat"><span>フィギュア</span><b id="profDot">0/100</b></div>
+      <div class="prof-stat"><span>🃏 トレカ</span><b id="profRich">0/100</b></div>
+      <div class="prof-stat"><span>ログイン日数</span><b id="profDays">1日</b></div>
+      <div class="prof-stat"><span>所持武器数</span><b id="profWeapons">4種</b></div>
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:10px;">
+      <button id="btnGoOshiDex" class="act-btn bag">🏢 事務所で推しを選ぶ</button>
+      <button id="btnCloseProfile" class="close-gacha" style="margin-top:0;">とじる</button>
+    </div>
+  </div>
+</div>
+
+<!-- ログインボーナス モーダル -->
+<div id="loginModal" class="modal hidden" style="z-index:195;">
+  <div class="login-box">
+    <div class="lvup-badge" style="background:#38bdf8;color:#0f172a;">📅 LOGIN BONUS</div>
+    <div id="loginDayTitle" class="lvup-title" style="margin-top:4px;">1日目ログイン達成！</div>
+    <div class="login-reward">🎁 ボケネタ <b>+5個</b> ／ 🛁 バスボム券 <b>+1枚</b></div>
+    <div id="loginWeekendMsg" class="login-weekend hidden">🎤 週末お笑いライブ開催中！獲得EXP 1.5倍！</div>
+    <button id="btnCloseLogin" class="close-gacha">うけとる！</button>
+  </div>
+</div>
+
+<!-- セーブデータ管理モーダル -->
+<div id="saveModal" class="modal hidden" style="z-index:190;">
+  <div class="save-box">
+    <div style="font-size:19px;font-weight:bold;color:#fde047;margin-bottom:6px;">💾 セーブデータ管理（引き継ぎ）</div>
+    <div class="save-desc">ブラウザのデータ消去対策や、別端末への引き継ぎに使えます。</div>
+    <button id="btnExportSave" class="act-btn next" style="width:100%;margin-bottom:8px;">📋 今のセーブコードを書き出してコピー</button>
+    <textarea id="saveCodeArea" class="save-textarea" rows="4" placeholder="ここにセーブコードが表示されます（復元時はここに貼り付け）"></textarea>
+    <div style="display:flex;gap:8px;margin-top:8px;">
+      <button id="btnImportSave" class="act-btn bag" style="flex:1;">📥 コードを読み込んで復元</button>
+      <button id="btnCloseSave" class="close-gacha" style="margin-top:0;padding:9px 18px;">とじる</button>
+    </div>
+  </div>
+</div>
+
+<script src="./data.js"></script>
+<script src="./game.js"></script>
+</body>
+</html>

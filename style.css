@@ -1,0 +1,321 @@
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#14171f;color:#f4f6f8;font-family:"Hiragino Kaku Gothic ProN","Meiryo",sans-serif;display:flex;justify-content:center;min-height:100vh;font-size:16px}
+#app{width:100%;max-width:620px;background:#232732;display:flex;flex-direction:column;box-shadow:0 0 28px rgba(0,0,0,.65)}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#161922;border-bottom:2px solid #323846;gap:4px}
+.title{font-weight:bold;font-size:17px;white-space:nowrap}
+.badge{background:#38bdf8;color:#0f172a;font-size:11px;padding:2px 6px;border-radius:4px;margin-left:3px}
+.top-controls{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.mini-btn{background:#363d4e;color:#fff;border:1px solid #4d566d;border-radius:7px;padding:5px 8px;font-size:12px;font-weight:bold;cursor:pointer}
+.mini-btn:disabled{opacity:.45;cursor:not-allowed}
+.mini-btn.on{background:#2e7d32;border-color:#66bb6a}
+.mini-btn.danger{background:#7f1d1d;border-color:#ef4444}
+.debug-btn{background:#4a3a1a;border-color:#eab308}
+.story-btn{background:#312e81;border-color:#818cf8}
+.prof-btn{background:#4c1d95;border-color:#a855f7}
+.convert-btn{background:#78350f;border-color:#f59e0b;white-space:nowrap}
+
+/* バトル画面＆時間帯バッジ */
+.battle-wrap{position:relative;background:#2c5e3b;line-height:0}
+#gameCanvas,.pixel-canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+#gameCanvas{width:100%;height:auto;display:block}
+.stage-banner{position:absolute;top:8px;left:10px;background:rgba(0,0,0,.74);padding:4px 10px;border-radius:12px;font-size:14px;font-weight:bold;line-height:1.4;pointer-events:none}
+.time-badge{position:absolute;top:38px;left:10px;background:rgba(15,23,42,.82);color:#fde047;border:1px solid rgba(250,204,21,.5);border-radius:10px;padding:3px 9px;font-size:12px;font-weight:bold;cursor:pointer;line-height:1.3}
+.time-badge.evening{color:#fdba74;border-color:#fb923c}
+.time-badge.night{color:#c084fc;border-color:#a855f7}
+.wave-banner{position:absolute;top:8px;right:10px;background:rgba(234,179,8,.94);color:#111;padding:4px 10px;border-radius:12px;font-size:14px;font-weight:900;line-height:1.4;pointer-events:none}
+.wave-banner.boss-wave{background:#dc2626;color:#fff}
+.battle-overlay{position:absolute;inset:0;background:rgba(0,0,0,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:19px;font-weight:bold;text-align:center;line-height:1.5;padding:14px}
+.clear-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
+.act-btn{background:#fbbf24;color:#111;border:none;border-radius:8px;padding:9px 14px;font-weight:bold;font-size:14px;cursor:pointer}
+.act-btn:disabled{opacity:.45;cursor:not-allowed}
+.act-btn.next{background:#22c55e;color:#fff}
+.act-btn.pot{background:#a855f7;color:#fff}
+.act-btn.bath{background:#0ea5e9;color:#fff}
+.act-btn.bag{background:#3b82f6;color:#fff}
+.hidden{display:none!important}
+
+/* HUD・十字キー・スキル＆フィーバーコマンド（退避ボタン削除済） */
+.hud{padding:10px 12px;background:#1e222b;border-top:2px solid #323846}
+.stats-row,.equip-row{display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px;gap:6px}
+.exp-text{color:#9ca3af;font-size:12px}
+.controls-area{display:flex;align-items:center;gap:10px;margin-top:8px}
+.dpad{display:grid;grid-template-columns:42px 42px 42px;grid-template-rows:40px 40px 40px;gap:3px;flex-shrink:0}
+.dpad-btn{background:#334155;color:#fff;border:2px solid #64748b;border-radius:8px;font-size:17px;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:none}
+.dpad-btn:active,.dpad-btn.pressed{background:#3b82f6;border-color:#93c5fd;transform:scale(.94)}
+.dpad-center{background:#1e293b;border-radius:50%;border:2px solid #475569;display:flex;align-items:center;justify-content:center;font-size:10px;color:#94a3b8}
+.skills-grid{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.skill-btn{position:relative;overflow:hidden;background:#2f3646;color:#fff;border:2px solid #4a5568;border-radius:10px;padding:6px 3px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;transition:transform .08s}
+.skill-btn:active{transform:scale(.94)}
+.skill-btn .sk-name{font-size:12px;font-weight:bold;line-height:1.2;text-align:center}
+.skill-btn .sk-sub{font-size:10px;color:#cbd5e1;margin-top:2px}
+.skill-btn.cat-melee{border-color:#f59e0b}
+.skill-btn.cat-range{border-color:#38bdf8}
+.skill-btn.cat-guard{border-color:#818cf8}
+.skill-btn.cat-heal{border-color:#4ade80}
+.skill-btn.locked{background:#181c24;border-color:#334155;color:#64748b;cursor:not-allowed}
+.skill-btn.locked:active{transform:none}
+.skill-btn.active-cast{box-shadow:0 0 14px rgba(74,222,128,.75);border-color:#4ade80!important;background:#14532d!important}
+.fever-btn{grid-column:span 2;background:#2d1b3d;border-color:#a855f7}
+.fever-btn.ready{background:linear-gradient(135deg,#f59e0b,#ec4899,#8b5cf6)!important;border-color:#fde047!important;box-shadow:0 0 16px rgba(250,204,21,.85);animation:feverPulse .8s infinite alternate}
+.fever-btn.active-fever{background:linear-gradient(135deg,#16a34a,#eab308,#ec4899)!important;border-color:#fff!important;box-shadow:0 0 20px rgba(236,72,153,.9)}
+@keyframes feverPulse{from{transform:scale(1)}to{transform:scale(1.03)}}
+.cd-mask{position:absolute;inset:0;background:rgba(0,0,0,.74);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:bold;color:#fbbf24;pointer-events:none;opacity:0}
+.cd-mask.active{opacity:1}
+.cd-mask.casting{opacity:1;background:rgba(20,83,45,.55);color:#86efac;font-size:15px}
+
+/* タブメニュー（6タブ対応） */
+.tabs{display:flex;background:#161922;border-top:2px solid #323846}
+.tab-btn{flex:1;background:none;border:none;color:#9ca3af;padding:10px 2px;font-size:12px;font-weight:bold;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.tab-btn.active{color:#fbbf24;border-bottom-color:#fbbf24;background:#232732}
+.panel-area{padding:12px;flex:1;overflow-y:auto;max-height:360px}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+/* クエスト（順次解放＆難易度ロック対応） */
+.diff-tabs{display:flex;gap:6px;margin-bottom:10px}
+.diff-btn{flex:1;padding:8px 4px;border-radius:8px;border:1px solid #475569;background:#2b303d;color:#cbd5e1;font-size:14px;font-weight:bold;cursor:pointer}
+.diff-btn.active{background:#2563eb;color:#fff;border-color:#60a5fa}
+.diff-btn.locked{background:#1a1e27;color:#64748b;border-color:#334155;opacity:.75}
+.quest-list{display:flex;flex-direction:column;gap:8px}
+.quest-item{display:flex;justify-content:space-between;align-items:center;background:#2b3140;padding:10px 12px;border-radius:10px;border:1px solid #3d4558;font-size:15px;gap:8px}
+.quest-item.cleared{border-left:5px solid #22c55e}
+.quest-item.locked{opacity:.52;background:#1c202a;border-color:#334155}
+.quest-meta{font-size:12px;color:#cbd5e1;margin-top:2px}
+.quest-go{background:#16a34a;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:14px;font-weight:bold;cursor:pointer;white-space:nowrap}
+.quest-go:disabled{background:#374151;color:#9ca3af;cursor:not-allowed;font-size:12px;padding:8px 10px}
+
+/* ボケ鍋 */
+.pot-info{font-size:15px;margin-bottom:10px;text-align:center;background:#1a1e27;padding:8px;border-radius:8px}
+.pot-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pot-card{background:#2b3140;padding:12px;border-radius:10px;border:2px solid #475569;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.pot-card.pot-locked{opacity:.65;filter:grayscale(.45)}
+.pot-bronze{border-color:#b45309}
+.pot-silver{border-color:#94a3b8}
+.pot-gold{border-color:#eab308}
+.pot-rainbow{border-color:#ec4899;grid-column:span 2;background:linear-gradient(135deg,#2d1b3d,#1e293b)}
+.pot-title{font-weight:bold;font-size:15px}
+.pot-desc{font-size:12px;color:#cbd5e1}
+.pot-go{background:#f59e0b;color:#111;border:none;border-radius:8px;padding:9px;font-weight:bold;font-size:14px;cursor:pointer}
+.pot-go:disabled{background:#374151!important;color:#9ca3af!important;cursor:not-allowed}
+.rainbow-btns{display:flex;gap:8px}
+.rainbow-btns .pot-go{flex:1;background:linear-gradient(90deg,#f43f5e,#a855f7,#3b82f6);color:#fff}
+.pot-note{font-size:12px;color:#cbd5e1;margin-top:10px;text-align:center;line-height:1.45}
+
+/* 爆笑の湯＆フリマチケット交換所 */
+.bath-list{display:flex;flex-direction:column;gap:9px}
+.bath-card{background:#2b3140;padding:11px 12px;border-radius:10px;border:2px solid #38bdf8;display:flex;flex-direction:column;gap:8px}
+.bath-card.locked{opacity:.65;filter:grayscale(.45);border-color:#475569}
+.bath-main-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bath-title{font-size:14px;font-weight:bold}
+.bath-meta{font-size:11px;color:#cbd5e1;margin-top:3px;line-height:1.35}
+.bath-go{background:#0284c7;color:#fff;border:none;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:bold;cursor:pointer;white-space:nowrap}
+.bath-go:disabled{background:#374151;color:#9ca3af;cursor:not-allowed}
+.bath-flea-row{display:flex;justify-content:space-between;align-items:center;background:#161922;border:1px solid #475569;border-radius:8px;padding:6px 9px;gap:8px}
+.flea-ticket-text{font-size:12px;color:#fde047;font-weight:bold}
+.flea-go{background:#d97706;color:#fff;border:none;border-radius:7px;padding:5px 10px;font-size:12px;font-weight:bold;cursor:pointer;white-space:nowrap}
+.flea-go:disabled{background:#374151;color:#9ca3af;cursor:not-allowed}
+.flea-box{width:100%;max-width:440px;background:#1e222b;border:3px solid #f59e0b;border-radius:16px;padding:16px;text-align:center;max-height:90vh;display:flex;flex-direction:column}
+.flea-title{font-size:18px;font-weight:900;color:#fde047;margin-bottom:4px}
+.flea-info{font-size:13px;color:#f8fafc;background:#161922;padding:7px;border-radius:8px;margin-bottom:5px}
+.flea-note{font-size:11px;color:#94a3b8;margin-bottom:8px}
+.flea-list{overflow-y:auto;max-height:360px;display:flex;flex-direction:column;gap:6px;padding-right:2px}
+.flea-item{display:flex;align-items:center;gap:8px;background:#2b3140;border:1px solid #475569;border-radius:9px;padding:7px 9px;text-align:left}
+.flea-item.boss{border-color:#facc15;background:linear-gradient(135deg,#332612,#2b3140)}
+.flea-item.owned{opacity:.48;background:#1c202a}
+.flea-item-info{flex:1;min-width:0}
+.flea-item-name{font-size:13px;font-weight:bold}
+.flea-item-sub{font-size:11px;color:#cbd5e1;margin-top:2px}
+.flea-buy-btn{background:#16a34a;color:#fff;border:none;border-radius:7px;padding:7px 10px;font-size:12px;font-weight:bold;cursor:pointer;white-space:nowrap}
+.flea-buy-btn:disabled{background:#374151;color:#9ca3af;cursor:not-allowed}
+
+/* お笑い事務所＆入所ノックイベント */
+.office-summary{display:flex;justify-content:space-between;align-items:center;background:#1a1e27;padding:8px 10px;border-radius:8px;margin-bottom:9px;font-size:13px;gap:8px;flex-wrap:wrap}
+.knock-alert-btn{background:linear-gradient(90deg,#f59e0b,#ec4899);color:#fff;border:none;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:bold;cursor:pointer;animation:feverPulse .8s infinite alternate}
+.office-list{display:flex;flex-direction:column;gap:9px}
+.office-card{background:#2b3140;border:2px solid #475569;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.office-card.hot{border-color:#f97316}
+.office-card.break-done{border-color:#facc15;background:linear-gradient(135deg,#332a18,#2b3140)}
+.off-head{display:flex;align-items:center;gap:9px}
+.off-info{flex:1;min-width:0}
+.off-name-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-weight:bold;font-size:14px}
+.rank-pill{font-size:10px;padding:2px 6px;border-radius:8px;background:#334155;color:#e2e8f0}
+.rank-pill.star{background:linear-gradient(90deg,#f59e0b,#ec4899);color:#fff}
+.hot-pill{font-size:10px;padding:2px 6px;border-radius:8px;background:#9a3412;color:#fde68a}
+.fan-bar-wrap{width:100%;height:7px;background:#111827;border-radius:6px;overflow:hidden;margin:4px 0 2px}
+.fan-bar{height:100%;background:linear-gradient(90deg,#38bdf8,#f472b6,#facc15);transition:width .3s}
+.fan-meta{font-size:11px;color:#cbd5e1}
+.job-row{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.job-btn{background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:7px;padding:6px 3px;font-size:11px;font-weight:bold;cursor:pointer;line-height:1.25}
+.job-btn:disabled{opacity:.42;cursor:not-allowed}
+.job-status{display:flex;justify-content:space-between;align-items:center;background:#161922;padding:7px 10px;border-radius:8px;font-size:13px;color:#fde047}
+.job-claim-btn{background:#22c55e;color:#fff;border:none;border-radius:7px;padding:6px 12px;font-size:12px;font-weight:bold;cursor:pointer}
+.knock-box{width:100%;max-width:400px;background:#1e222b;border:3px solid #facc15;border-radius:16px;padding:20px 16px;text-align:center;box-shadow:0 0 36px rgba(250,204,21,.45)}
+.knock-badge{display:inline-block;background:#7c2d12;color:#fde047;font-size:12px;font-weight:bold;padding:4px 12px;border-radius:14px;border:1px solid #f59e0b;margin-bottom:8px}
+.knock-title{font-size:19px;font-weight:900;color:#fff}
+.knock-speech{font-size:14px;color:#f8fafc;background:#161922;border:1px dashed #64748b;border-radius:10px;padding:10px;margin:8px 0;line-height:1.5}
+.knock-cond{font-size:12px;color:#4ade80;font-weight:bold}
+
+/* 4枠装備・漫才コンボ・おまかせ編成・武器カテゴリバッジ */
+.slot-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.slot-card{background:#1a1e27;border:2px solid #475569;border-radius:8px;padding:6px 4px;text-align:center;cursor:pointer;font-size:11px}
+.slot-card.active-slot{border-color:#fbbf24;background:#363322;box-shadow:0 0 8px rgba(251,191,36,.4)}
+.slot-card.locked{opacity:.5;border-style:dashed;cursor:not-allowed}
+.slot-num{font-size:10px;color:#9ca3af;font-weight:bold}
+.slot-wname{font-size:12px;font-weight:bold;margin-top:2px;line-height:1.2;word-break:break-all}
+.combo-bar{background:#161922;border:1px solid #475569;border-radius:8px;padding:7px 9px;margin-bottom:8px;font-size:12px;line-height:1.45}
+.combo-bar.has-combo{border-color:#facc15;background:rgba(250,204,21,.1)}
+.combo-pill{display:inline-block;background:linear-gradient(90deg,#f59e0b,#ec4899);color:#fff;font-weight:bold;font-size:11px;padding:2px 8px;border-radius:10px;margin:2px 4px 2px 0}
+.auto-equip-bar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:8px;background:#1a1e27;padding:7px 8px;border-radius:8px}
+.auto-eq-label{font-size:11px;font-weight:bold;color:#cbd5e1;width:100%}
+.auto-eq-btn{flex:1;min-width:72px;background:#334155;color:#fff;border:1px solid #64748b;border-radius:7px;padding:6px 4px;font-size:11px;font-weight:bold;cursor:pointer}
+.auto-eq-btn:active{transform:scale(.95)}
+.auto-eq-btn.combo{background:#581c87;border-color:#c084fc}
+.auto-eq-btn.bal{background:#1e3a5f;border-color:#38bdf8}
+.auto-eq-btn.spd{background:#14532d;border-color:#4ade80}
+.bag-controls{display:flex;gap:6px;margin-bottom:8px;align-items:center;flex-wrap:wrap}
+.bag-controls .dex-select{flex:1;min-width:95px}
+.bag-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13px;gap:6px}
+.bag-list{display:flex;flex-direction:column;gap:8px}
+.bag-item{background:#2b3140;padding:10px 12px;border-radius:10px;border:2px solid #3d4558;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:15px;gap:8px}
+.bag-item.equipped{border-color:#fbbf24;background:#363322}
+.bag-item.dup-blocked{opacity:.6;border-color:#64748b}
+.bag-eff{font-size:12px;color:#cbd5e1;margin-top:3px}
+.pierce-tag{background:#0284c7;color:#fff;font-size:10px;padding:1px 5px;border-radius:4px;margin-left:4px}
+.combo-hint-tag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:6px;margin-top:3px;background:#312e81;color:#c7d2fe}
+.combo-hint-tag.match{background:linear-gradient(90deg,#f59e0b,#ec4899);color:#fff;font-weight:bold}
+.cat-badge{display:inline-block;font-size:10px;font-weight:bold;padding:1px 6px;border-radius:5px;margin-right:5px;vertical-align:middle}
+.cat-badge.melee{background:#78350f;color:#fde68a;border:1px solid #f59e0b}
+.cat-badge.range{background:#0c4a6e;color:#bae6fd;border:1px solid #38bdf8}
+.cat-badge.guard{background:#312e81;color:#c7d2fe;border:1px solid #818cf8}
+.cat-badge.heal{background:#14532d;color:#bbf7d0;border:1px solid #4ade80}
+
+/* フィギュア＆トレカ図鑑＆デモ全解放ボタン */
+.dex-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:14px;gap:6px}
+.dex-demo-bar{margin-bottom:9px}
+.dex-demo-btn{width:100%;background:linear-gradient(90deg,#4c1d95,#b45309);color:#fde047;border:1px solid #facc15;border-radius:8px;padding:7px 10px;font-size:13px;font-weight:bold;cursor:pointer}
+.dex-demo-btn:active{transform:scale(.98)}
+.dex-select{background:#1a1e27;color:#fff;border:1px solid #475569;border-radius:8px;padding:6px 8px;font-size:13px}
+.dex-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dex-card{background:#2b3140;border:1px solid #3d4558;border-radius:10px;padding:8px 6px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;position:relative}
+.dex-card.boss{border-color:#a855f7;background:#2d223c}
+.dex-card.locked{opacity:.55}
+.dex-rich-badge{position:absolute;top:5px;right:6px;font-size:12px}
+.dex-no{font-size:11px;color:#9ca3af}
+.dex-name{font-size:12px;font-weight:bold;margin-top:3px;line-height:1.25;word-break:break-all}
+
+.dex-detail-box{width:100%;max-width:410px;background:#1e222b;border:3px solid #60a5fa;border-radius:16px;padding:16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;max-height:92vh;overflow-y:auto}
+.dex-det-top{width:100%;display:flex;justify-content:space-between;align-items:center}
+.dex-det-no{font-size:14px;color:#93c5fd;font-weight:bold}
+.dex-mode-tabs{display:flex;gap:4px}
+.dex-mode-btn{background:#2b3140;color:#cbd5e1;border:1px solid #475569;border-radius:7px;padding:4px 9px;font-size:12px;font-weight:bold;cursor:pointer}
+.dex-mode-btn.active{background:#2563eb;color:#fff;border-color:#60a5fa}
+.dex-visual-area{width:100%;display:flex;flex-direction:column;align-items:center;gap:6px}
+.dex-preview-canvas{width:100%;max-width:260px;height:140px;background:#141a24;border-radius:10px;border:2px solid #334155}
+.dex-play-skill-btn{background:#f59e0b;color:#111;border:none;border-radius:8px;padding:6px 16px;font-size:13px;font-weight:bold;cursor:pointer}
+.dex-play-skill-btn:disabled{background:#374151;color:#9ca3af;cursor:not-allowed}
+.tcg-card{width:236px;background:linear-gradient(145deg,#334155,#0f172a,#1e293b);border:3px solid #94a3b8;border-radius:14px;padding:8px;box-shadow:0 0 22px rgba(148,163,184,.45);display:flex;flex-direction:column;gap:6px}
+.tcg-card.boss-tcg{background:linear-gradient(145deg,#78350f,#4c1d95,#0f172a);border-color:#facc15;box-shadow:0 0 28px rgba(250,204,21,.65)}
+.tcg-top,.tcg-bottom{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:bold;color:#fde047;padding:0 2px}
+.tcg-bottom{color:#f8fafc;font-size:12px}
+.dex-det-img{width:100%;height:200px;border-radius:8px;border:2px solid #fbbf24;object-fit:cover;background:#0f172a}
+.tcg-art-fallback{width:100%;height:150px;border-radius:8px;border:2px dashed #64748b;background:#161922;display:flex;align-items:center;justify-content:center;padding:10px;font-size:12px;color:#cbd5e1;line-height:1.45}
+.dex-rich-placeholder{width:236px;height:150px;border-radius:12px;border:2px dashed #64748b;background:#161922;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;font-size:13px;color:#cbd5e1;line-height:1.5}
+.dex-det-name{font-size:21px;font-weight:bold}
+.dex-det-stage{font-size:13px;color:#fbbf24}
+.dex-det-specs{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+.spec-tag{background:#334155;color:#e2e8f0;font-size:11px;padding:3px 8px;border-radius:6px;border:1px solid #475569}
+.spec-tag.warn{background:#7f1d1d;border-color:#ef4444;color:#fecaca}
+.dex-det-desc{font-size:14px;color:#e2e8f0;background:#161922;padding:9px 11px;border-radius:10px;width:100%;line-height:1.45}
+.dex-det-tip{font-size:12px;color:#7dd3fc;background:rgba(14,165,233,.12);border:1px solid rgba(56,189,248,.35);padding:7px 10px;border-radius:8px;width:100%;line-height:1.4}
+.dex-det-kills{font-size:13px;color:#4ade80;font-weight:bold}
+
+/* レアリティ色 */
+.r-common{color:#d1d5db}
+.r-uncommon{color:#4ade80}
+.r-rare{color:#60a5fa}
+.r-epic{color:#c084fc}
+.r-legend{color:#facc15}
+.r-god{background:linear-gradient(90deg,#ff5f6d,#ffc371,#4ade80,#60a5fa,#c084fc);-webkit-background-clip:text;color:transparent;font-weight:900}
+
+/* モーダル＆ガチャ */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;z-index:99;padding:16px}
+.gacha-stage{width:100%;max-width:440px;min-height:320px;background:#1e222b;border:3px solid #475569;border-radius:16px;padding:20px;text-align:center;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gacha-pot{font-size:76px}
+.gacha-steam{font-size:34px;margin-bottom:-6px;opacity:.95}
+.shake-light{animation:shake .35s infinite}
+.shake-heavy{animation:shake .14s infinite}
+@keyframes shake{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-6px,3px) rotate(-6deg)}75%{transform:translate(6px,-3px) rotate(6deg)}}
+.gacha-stage.fx-uncommon{border-color:#4ade80;box-shadow:0 0 25px #22c55e}
+.gacha-stage.fx-rare{border-color:#60a5fa;box-shadow:0 0 35px #3b82f6}
+.gacha-stage.fx-epic{border-color:#c084fc;box-shadow:0 0 45px #a855f7}
+.gacha-stage.fx-legend{border-color:#facc15;box-shadow:0 0 60px #eab308;background:radial-gradient(circle,#422006,#1e222b)}
+.gacha-stage.fx-god{border-color:#fff;box-shadow:0 0 80px #f43f5e,0 0 40px #38bdf8;background:radial-gradient(circle,#4c0519,#1e1b4b,#0f172a)}
+.gacha-stage.fx-bath-normal{border-color:#38bdf8;box-shadow:0 0 40px #0284c7;background:radial-gradient(circle,#0c4a6e,#1e222b)}
+.gacha-stage.fx-bath-boss{border-color:#facc15;box-shadow:0 0 80px #ec4899,0 0 40px #38bdf8;background:radial-gradient(circle,#581c87,#1e1b4b,#0c4a6e)}
+.gacha-cutin{position:absolute;inset:0;background:#000;color:#fde047;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;text-shadow:0 0 20px #ef4444;z-index:10;animation:popIn .25s ease-out}
+@keyframes popIn{from{transform:scale(2.2);opacity:0}to{transform:scale(1);opacity:1}}
+.gacha-result{width:100%;max-height:280px;overflow-y:auto;margin:10px 0;font-size:15px}
+.res-card{background:rgba(0,0,0,.45);border-radius:10px;padding:10px;margin-bottom:8px;border:1px solid rgba(255,255,255,.18)}
+.close-gacha{background:#fbbf24;color:#111;border:none;border-radius:10px;padding:9px 30px;font-weight:bold;font-size:15px;cursor:pointer;margin-top:6px}
+
+/* 縦スクロールストーリー */
+.story-modal{position:fixed;inset:0;z-index:200;background:radial-gradient(circle at 50% 25%,#1e293b 0%,#090d16 68%,#02040a 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;touch-action:none}
+.story-viewport{position:relative;width:100%;max-width:520px;height:100%;overflow:hidden;-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 14%,#000 84%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0%,#000 14%,#000 84%,transparent 100%)}
+.story-track{position:absolute;left:0;right:0;top:0;padding:0 24px;text-align:center;will-change:transform}
+.story-chapter-tag{display:inline-block;padding:4px 14px;border-radius:20px;border:1px solid rgba(250,204,21,.55);color:#fde047;font-size:13px;letter-spacing:2px;margin-bottom:12px;background:rgba(250,204,21,.1)}
+.story-title{font-size:24px;font-weight:900;color:#fff;text-shadow:0 0 18px rgba(56,189,248,.7);margin-bottom:32px}
+.story-line{font-size:17px;line-height:2;color:#e2e8f0;margin:0 0 8px}
+.story-gap{height:22px}
+.story-emphasis{font-size:19px;font-weight:900;color:#fde047;margin:14px 0}
+.story-punchline{font-size:17px;font-weight:bold;color:#7dd3fc;background:rgba(56,189,248,.12);border:1px dashed rgba(125,211,252,.45);border-radius:12px;padding:12px;margin:20px auto;max-width:420px;line-height:1.7}
+.story-banner-end{font-size:19px;font-weight:900;color:#111827;background:linear-gradient(90deg,#fde047,#f59e0b);border-radius:10px;padding:10px 16px;margin:24px auto 12px;display:inline-block}
+.story-skip-btn{position:fixed;top:14px;right:16px;z-index:210;background:rgba(15,23,42,.85);color:#f8fafc;border:1px solid #64748b;border-radius:20px;padding:7px 16px;font-size:13px;font-weight:bold;cursor:pointer}
+.story-hint{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:210;background:rgba(15,23,42,.78);color:#cbd5e1;border:1px solid rgba(148,163,184,.35);border-radius:20px;padding:6px 16px;font-size:13px;pointer-events:none;white-space:nowrap}
+.story-hint.fast{color:#fde047;border-color:#fde047;background:rgba(66,32,6,.85)}
+.story-list-box{width:100%;max-width:420px;background:#1e222b;border:3px solid #818cf8;border-radius:16px;padding:20px;text-align:center;display:flex;flex-direction:column;gap:10px}
+.story-list-item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#2b3140;border:1px solid #475569;border-radius:10px;padding:10px 12px;text-align:left}
+.story-list-item.locked{opacity:.55}
+.story-play-btn{background:#6366f1;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:13px;font-weight:bold;cursor:pointer;white-space:nowrap}
+.story-play-btn:disabled{background:#374151;color:#9ca3af;cursor:not-allowed}
+
+/* レベルアップ選択モーダル */
+.lvup-box{width:100%;max-width:400px;background:#1e222b;border:3px solid #facc15;border-radius:16px;padding:20px;text-align:center;box-shadow:0 0 36px rgba(250,204,21,.45)}
+.lvup-badge{display:inline-block;background:#facc15;color:#111;font-weight:900;font-size:13px;padding:3px 12px;border-radius:14px;margin-bottom:6px}
+.lvup-title{font-size:23px;font-weight:900;color:#fff;margin-bottom:6px}
+.lvup-slot{background:linear-gradient(90deg,#f59e0b,#ec4899);color:#fff;font-weight:900;font-size:14px;padding:6px 10px;border-radius:8px;margin-bottom:8px}
+.lvup-auto{font-size:13px;color:#4ade80;background:#161922;padding:7px;border-radius:8px;margin-bottom:10px}
+.lvup-remain{font-size:14px;font-weight:bold;color:#fde047;margin-bottom:12px}
+.lvup-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lvup-btn{background:#2b3140;color:#fff;border:2px solid #475569;border-radius:10px;padding:12px 8px;cursor:pointer;display:flex;flex-direction:column;gap:4px;align-items:center;transition:transform .08s}
+.lvup-btn:active{transform:scale(.95)}
+.lvup-btn b{font-size:16px}
+.lvup-btn span{font-size:11px;color:#cbd5e1}
+.lvup-btn.hp{border-color:#4ade80}
+.lvup-btn.atk{border-color:#f97316}
+.lvup-btn.def{border-color:#60a5fa}
+.lvup-btn.spd{border-color:#facc15}
+
+/* プロフィール＆推しボケモン */
+.prof-box{width:100%;max-width:410px;background:#1e222b;border:3px solid #a855f7;border-radius:16px;padding:18px;text-align:center;max-height:92vh;overflow-y:auto}
+.prof-header{display:flex;justify-content:space-between;align-items:center;text-align:left;background:#161922;padding:10px 12px;border-radius:12px;margin-bottom:10px}
+.prof-title-tag{display:inline-block;font-size:11px;font-weight:bold;color:#fde047;background:rgba(250,204,21,.15);border:1px solid rgba(250,204,21,.5);padding:2px 8px;border-radius:10px;margin-bottom:4px}
+.prof-name-row{display:flex;align-items:center;gap:6px}
+.prof-name{font-size:19px;font-weight:900;color:#fff}
+.prof-lv-badge{font-size:15px;color:#38bdf8;background:#0f172a;padding:6px 12px;border-radius:10px;border:1px solid #38bdf8}
+.prof-oshi-card{background:linear-gradient(135deg,#2a1b3d,#161922);border:2px solid #ec4899;border-radius:12px;padding:12px;margin-bottom:10px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.prof-oshi-label{font-size:12px;font-weight:bold;color:#f472b6}
+.prof-oshi-img{width:130px;height:130px;border-radius:12px;border:2px solid #fbbf24;object-fit:cover}
+.prof-oshi-name{font-size:17px;font-weight:bold;color:#fff}
+.prof-oshi-desc{font-size:12px;color:#cbd5e1;line-height:1.4}
+.prof-stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.prof-stat{background:#2b3140;border-radius:8px;padding:7px 4px;display:flex;flex-direction:column;gap:2px}
+.prof-stat span{font-size:10px;color:#9ca3af}
+.prof-stat b{font-size:14px;color:#f8fafc}
+
+/* ログインボーナス＆セーブ管理 */
+.login-box{width:100%;max-width:380px;background:#1e222b;border:3px solid #38bdf8;border-radius:16px;padding:22px 18px;text-align:center;box-shadow:0 0 36px rgba(56,189,248,.45)}
+.login-reward{font-size:16px;background:#161922;padding:12px;border-radius:10px;margin:10px 0;color:#4ade80}
+.login-weekend{font-size:13px;font-weight:bold;color:#fde047;background:rgba(234,179,8,.18);border:1px solid #eab308;padding:7px;border-radius:8px;margin-bottom:10px}
+.save-box{width:100%;max-width:420px;background:#1e222b;border:3px solid #38bdf8;border-radius:16px;padding:18px;text-align:center}
+.save-desc{font-size:12px;color:#cbd5e1;margin-bottom:12px;line-height:1.4}
+.save-textarea{width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #475569;border-radius:8px;padding:8px;font-size:12px;font-family:monospace;resize:none;user-select:text}
